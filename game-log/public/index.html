@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Game log</title>
-<meta name="claude:search" content="A phone-sized game tracker and play diary. Add the games you are playing, mark them complete with a date, rate them and keep notes. A bold red shelf stacks a cartridge in each month a game was finished, with a list of games below for each year. Also known as a video game log, backlog tracker or completion journal.">
+<meta name="description" content="Track the games you play each year and the date you complete them.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rubik:wght@400;500;700&display=swap">
 <style>
@@ -19,8 +19,8 @@ main :focus-visible,dialog :focus-visible{outline-color:var(--link)}
 .go{background:var(--sun);color:#221016;font-weight:700}
 .wrap{max-width:760px;margin:auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
 header{background:var(--red);color:#fff;padding-top:max(12px,env(safe-area-inset-top))}
-claude-header{display:flex;align-items:center;gap:4px;--claude-color:#fff;--claude-background:transparent}
-claude-header h1{font-size:18px;margin-right:auto}
+.top{display:flex;align-items:center;gap:4px;min-height:44px}
+.top h1{font-size:18px;margin-right:auto}
 .year{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
 .year .big{font-size:clamp(44px,13vw,72px);line-height:1}
 .year button{width:48px;height:48px;padding:0;border:2px solid #fff;font-size:24px;line-height:1}
@@ -62,20 +62,38 @@ fieldset{border:0;padding:0;margin:0 0 14px}legend{font-weight:500;padding:0;mar
 #err{color:var(--link);font-weight:500;margin:0 0 12px}
 #toast{position:fixed;z-index:3;left:16px;right:16px;bottom:88px;max-width:420px;margin:auto;background:#221016;color:#fff;border:1px solid #fff4;border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;justify-content:space-between;min-height:56px;overflow-wrap:anywhere}
 #toast button{color:var(--sun)}
+#acct{border:2px solid #fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:55%}
+#auth{max-width:440px;padding-top:12px}#auth h2{display:block;font-size:28px;margin:0 0 16px}
+#auth .go{width:100%;min-height:50px}.err{color:var(--link);font-weight:500;margin:0 0 12px}
+.text{color:var(--link);text-decoration:underline;padding-inline:4px}.hint{color:var(--soft);font-size:14px}
+#auth .hint{margin:12px 0 0}
+#adlg h3{font-size:18px;margin:24px 0 8px}#adlg p{margin:0 0 12px;overflow-wrap:anywhere}
+#hist li{grid-template-columns:minmax(0,1fr) auto;padding:10px 0}#hist{max-height:300px;overflow-y:auto}
+details{border-top:1px solid var(--line)}summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:500}summary::after{content:"+";margin-left:auto;font-size:22px}details[open] summary::after{content:"−"}
+details form{padding-bottom:16px}
 </style></head><body>
 <header><div class="wrap">
-<claude-header><h1>Game log</h1></claude-header>
+<div class="top"><h1>Game log</h1><button id="acct" hidden></button></div>
+<div id="stats">
 <div class="year"><span class="big" id="yr" aria-live="polite"></span><div><button id="prev" aria-label="Previous year">‹</button><button id="next" aria-label="Next year">›</button></div></div>
 <p id="tally">Loading your games…</p>
 <div id="shelf" role="img" aria-label="Games completed each month"></div>
 <div id="months" aria-hidden="true"></div>
+</div>
 </div></header>
 <main class="wrap">
-<input id="q" type="search" placeholder="Search games, platforms, notes" aria-label="Search games" hidden>
+<section id="auth" hidden><h2 id="ah"></h2><form id="aform" novalidate>
+<label class="f" id="ew">Email<input id="email" type="email" autocomplete="email" maxlength="254"></label>
+<label class="f"><span id="ul"></span><input id="user" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254"></label>
+<label class="f">Password<input id="pass" type="password" maxlength="200"></label>
+<p id="aerr" class="err" role="alert" hidden></p>
+<button class="go" id="ago"></button></form>
+<p class="hint"><span id="aq"></span><button class="text" id="swap"></button></p></section>
+<input id="q" type="search" placeholder="Search games, platforms, reviews" aria-label="Search games" hidden>
 <div id="msg" hidden><h2></h2><p></p></div>
 <div id="list"></div>
 </main>
-<button id="add" class="go" disabled>Add game</button>
+<button id="add" class="go" hidden>Add game</button>
 <div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div>
 <dialog id="dlg" aria-labelledby="dt"><form id="form" novalidate>
 <h2 id="dt"></h2>
@@ -86,10 +104,24 @@ fieldset{border:0;padding:0;margin:0 0 14px}legend{font-weight:500;padding:0;mar
 </div>
 <div class="two"><label class="f" id="sw">Started<input id="started" type="date"></label><label class="f" id="fw">Completed<input id="finished" type="date"></label></div>
 <fieldset id="rw"><legend>Your rating out of 5</legend><div class="seg" id="rating"></div></fieldset>
-<label class="f">Notes<textarea id="notes" rows="2" maxlength="2000"></textarea></label>
+<label class="f">Review<textarea id="review" rows="3" maxlength="2000"></textarea></label>
 <p id="err" role="alert" hidden></p>
 <div class="acts"><button type="button" id="del">Delete</button><button type="button" id="cancel">Cancel</button><button class="go" id="save">Save</button></div>
 </form></dialog>
+<dialog id="adlg" aria-labelledby="an"><h2 id="an"></h2>
+<p class="hint" id="ainfo"></p>
+<label class="f">Favorite game<select id="fav"></select></label>
+<p class="err" id="ferr" role="alert" hidden></p>
+<h3>History</h3><ul id="hist"></ul>
+<details><summary>Change password</summary><form id="pform" novalidate>
+<label class="f">Current password<input id="p-old" type="password" autocomplete="current-password" maxlength="200"></label>
+<label class="f">New password<input id="p-new" type="password" autocomplete="new-password" maxlength="200"></label>
+<p class="err" role="alert" hidden></p><button class="go">Change password</button></form></details>
+<details><summary>Delete account</summary><form id="xform" novalidate>
+<p>This permanently deletes your account, games, reviews and history.</p>
+<label class="f">Password<input id="x-pass" type="password" autocomplete="current-password" maxlength="200"></label>
+<p class="err" role="alert" hidden></p><button class="go">Delete account</button></form></details>
+<div class="acts"><button id="out">Sign out</button><button class="go" id="aclose">Done</button></div></dialog>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -104,7 +136,7 @@ const STATUS={playing:'Playing',completed:'Completed',dropped:'Dropped'};
 const COLORS=['#ffd23f','#ff9f7a','#7fd6d0','#f7b8d0','#fff1ee','#8fb8ff','#e0701f','#2f9c95'];
 const color=p=>{let h=0;for(const c of(p||'').trim().toLowerCase())h=(h*31+c.charCodeAt(0))>>>0;return COLORS[h%COLORS.length]};
 
-let db=null,games=null,year=new Date().getFullYear(),draft=null,undoGame=null,toastTimer=0;
+let me=null,signup=false,games=null,year=new Date().getFullYear(),draft=null,undoGame=null,toastTimer=0;
 
 $('status').innerHTML=Object.entries(STATUS).map(([k,v])=>`<label><input type="radio" name="status" id="s-${k}" value="${k}"><span>${v}</span></label>`).join('');
 $('rating').innerHTML=[0,1,2,3,4,5].map(n=>`<label><input type="radio" name="rating" id="r-${n}" value="${n}"><span>${n||'None'}</span></label>`).join('');
@@ -121,9 +153,9 @@ const inYear=(g,y)=>{
 function say(h,p){$('msg').hidden=!h;$('msg').children[0].textContent=h||'';$('msg').children[1].textContent=p||''}
 
 function row(g){
-  const sub=[g.platform,g.rating?`Rated ${g.rating}/5`:'',g.status!=='completed'&&g.started?'Started '+nice(g.started):''].filter(Boolean).join(', ');
+  const sub=[g.platform,me?.favorite===g.id?'Favorite':'',g.rating?`Rated ${g.rating}/5`:'',g.status!=='completed'&&g.started?'Started '+nice(g.started):''].filter(Boolean).join(', ');
   const right=g.status==='completed'?`<span class="when">${esc(nice(g.finished))}</span>`:g.status==='playing'?`<button class="go" data-done="${esc(g.id)}" aria-label="Complete ${esc(g.title)}">Complete</button>`:'';
-  return `<li style="--c:${color(g.platform)}"><i></i><button class="open" data-id="${esc(g.id)}"><b>${esc(g.title)}</b>${sub?`<span>${esc(sub)}</span>`:''}${g.notes?`<span>${esc(g.notes)}</span>`:''}</button>${right}</li>`;
+  return `<li style="--c:${color(g.platform)}"><i></i><button class="open" data-id="${esc(g.id)}"><b>${esc(g.title)}</b>${sub?`<span>${esc(sub)}</span>`:''}${g.review?`<span>${esc(g.review)}</span>`:''}</button>${right}</li>`;
 }
 
 function render(){
@@ -140,7 +172,7 @@ function render(){
   $('plats').innerHTML=[...new Set(all.map(g=>g.platform).filter(Boolean))].sort().map(p=>`<option value="${esc(p)}">`).join('');
   $('q').hidden=!mine.length;
   const q=mine.length?$('q').value.trim().toLowerCase():'';
-  const hit=mine.filter(g=>[g.title,g.platform,g.notes].join(' ').toLowerCase().includes(q));
+  const hit=mine.filter(g=>[g.title,g.platform,g.review].join(' ').toLowerCase().includes(q));
   const date=g=>(g.status==='completed'?g.finished:g.started)||g.added||'';
   $('list').innerHTML=Object.entries(STATUS).map(([k,v])=>{
     const r=hit.filter(g=>g.status===k).sort((a,b)=>date(b).localeCompare(date(a))||a.title.localeCompare(b.title));
@@ -157,11 +189,11 @@ function fields(){
   $('sw').hidden=!!draft?.quick;$('basics').hidden=!!draft?.quick;
   $('finished').max=$('started').max=today();
 }
-const values=()=>({title:$('title').value.trim(),platform:$('platform').value.trim(),status:picked('status'),started:$('started').value,finished:$('finished').value,rating:+picked('rating')||0,notes:$('notes').value.trim()});
-function openForm(g,quick,saved){
-  draft={id:g?.id||null,base:g||null,quick:!!quick,touched:!!saved?.touched};
-  const v=saved?.v||{title:'',platform:'',started:'',rating:0,notes:'',...g,status:quick?'completed':g?.status||'playing',finished:g?.finished||today()};
-  for(const k of['title','platform','started','finished','notes'])$(k).value=v[k]||'';
+const values=()=>({title:$('title').value.trim(),platform:$('platform').value.trim(),status:picked('status'),started:$('started').value,finished:$('finished').value,rating:+picked('rating')||0,review:$('review').value.trim()});
+function openForm(g,quick){
+  draft={id:g?.id||null,base:g||null,quick:!!quick,touched:false};
+  const v={title:'',platform:'',started:'',rating:0,review:'',...g,status:quick?'completed':g?.status||'playing',finished:g?.finished||today()};
+  for(const k of['title','platform','started','finished','review'])$(k).value=v[k]||'';
   pick('status',v.status);pick('rating',v.rating||0);
   $('dt').textContent=quick?`Completed ${g.title}`:g?'Edit game':'Add game';
   $('del').hidden=!g||!!quick;$('err').hidden=true;$('save').disabled=false;
@@ -183,18 +215,18 @@ async function submit(e){
   }else v.finished='';
   if(v.started>today())return fail('The start date can’t be in the future.',$('started'));
   if(v.status==='playing')v.rating=0;
-  const id=d.id||crypto.randomUUID();d.id=id; // same id if a failed save is retried
+  const id=d.id||newId();d.id=id; // same id if a failed save is retried
   $('save').disabled=true;
   try{
-    await db.doc('games/'+id).set({...v,added:d.base?.added||today()});
+    const g=await api('PUT','/api/games/'+id,{...v,added:d.base?.added||today()});
+    put(g);render();
     if(draft===d){
       $('dlg').close();
-      const g={...v,id,added:d.base?.added||today()};
       if(!inYear(g,year))year=yearOf(g.finished)||yearOf(g.started)||new Date().getFullYear();
       $('q').value='';render();
       toast(v.status==='completed'&&d.base?.status!=='completed'?`${v.title} completed ${nice(v.finished)}`:`${v.title} saved`);
     }
-  }catch(x){if(draft===d){fail('That didn’t save. Check your connection and try again.');$('save').disabled=false}}
+  }catch(x){if(draft===d){fail(x.message);$('save').disabled=false}}
 }
 function toast(t,g){
   clearTimeout(toastTimer);undoGame=g||null;
@@ -204,14 +236,15 @@ function toast(t,g){
 async function remove(){
   const d=draft,g=d?.base;if(!g)return;
   $('del').disabled=true;
-  try{await db.doc('games/'+g.id).delete();if(draft===d)$('dlg').close();toast(`${g.title} deleted`,g)}
-  catch(x){fail('That didn’t delete. Check your connection and try again.')}
+  try{const fav=me.favorite===g.id;await api('DELETE','/api/games/'+g.id,{});games=games.filter(x=>x.id!==g.id);if(fav)me.favorite=null;render();if(draft===d)$('dlg').close();toast(`${g.title} deleted`,{g,fav})}
+  catch(x){fail(x.message)}
   $('del').disabled=false;
 }
 async function undo(){
-  const g=undoGame;if(!g)return;
-  const{id,...v}=g;
-  try{await db.doc('games/'+id).set(v);toast(`${g.title} restored`)}catch(x){toast('Couldn’t restore it. Try Undo again.',g)}
+  if(!undoGame)return;
+  const u=undoGame,{g,fav}=u;$('undo').disabled=true;
+  try{put(await api('PUT','/api/games/'+g.id,g));if(fav){await api('PUT','/api/favorite',{id:g.id});me.favorite=g.id}render();toast(`${g.title} restored`)}catch(x){if(me)toast('Couldn’t restore it. Try Undo again.',u)}
+  $('undo').disabled=false;
 }
 
 $('form').addEventListener('submit',submit);
@@ -228,25 +261,83 @@ $('list').addEventListener('click',e=>{
   const g=games.find(x=>x.id===(b.dataset.done||b.dataset.id));if(g)openForm(g,!!b.dataset.done);
 });
 
-async function start(state){
-  if(state?.year)year=state.year;
-  render();
-  const slow=setTimeout(()=>{$('tally').textContent='';say('Still loading your games','Check your connection. They’ll appear here as soon as they arrive.')},10000);
-  const broken=()=>{clearTimeout(slow);$('add').disabled=true;$('tally').textContent='';say('Can’t reach your games','Open this page while signed in to Claude, then reload it to try again.')};
-  try{db=await window.claude?.use('db')}catch(x){}
-  if(!db)return broken();
-  let first=true;
-  db.collection('games').onSnapshot(s=>{
-    // An empty cached answer doesn't prove there are no games yet.
-    if(first&&s.metadata?.fromCache&&!s.docs.length)return;
-    clearTimeout(slow);
-    games=s.docs.map(d=>({...d.data(),id:d.id})).filter(g=>g.title&&STATUS[g.status]&&(g.status!=='completed'||g.finished));
-    $('add').disabled=false;render();
-    if(first){first=false;const f=state?.form;if(f){const g=games.find(x=>x.id===f.id);if(g||!f.id)openForm(g,f.quick&&g,f)}}
-  },broken);
+async function api(method,path,body){
+  let r;
+  try{r=await fetch(path,{method,headers:{'content-type':'application/json'},body:body&&JSON.stringify(body)})}
+  catch(x){throw Error('Can’t reach the server. Check your connection and try again.')}
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){
+    if(r.status===401&&me){signedOut();showError('aerr','You’ve been signed out. Sign in again.')}
+    throw Object.assign(Error(d.error||'Something went wrong. Try again.'),{status:r.status});
+  }
+  return d;
 }
-const hot=window.claude?.hot;
-hot?.snapshot?.(()=>({year,form:$('dlg').open&&draft?{id:draft.base?.id||null,quick:draft.quick,touched:draft.touched,v:values()}:null}));
-hot?.ready?hot.ready(start):start(hot?.data??{});
+const showError=(id,m)=>{const e=typeof id==='string'?$(id):id;e.textContent=m||'';e.hidden=!m};
+const put=g=>{games=[...games.filter(x=>x.id!==g.id),g]};
+// randomUUID only exists on https and localhost.
+const newId=()=>crypto.randomUUID?.()??[...crypto.getRandomValues(new Uint8Array(16))].map((b,i)=>([4,6,8,10].includes(i)?'-':'')+b.toString(16).padStart(2,'0')).join('');
+
+function authView(){
+  $('ah').textContent=$('ago').textContent=signup?'Create account':'Sign in';
+  $('ew').hidden=!signup;$('ul').textContent=signup?'Username':'Username or email';
+  $('pass').autocomplete=signup?'new-password':'current-password';$('pass').placeholder=signup?'At least 8 characters':'';
+  $('aq').textContent=signup?'Already have an account?':'New here?';$('swap').textContent=signup?'Sign in':'Create account';
+  showError('aerr');
+}
+function signedOut(){
+  me=null;games=null;clearTimeout(toastTimer);undoGame=null;$('toast').hidden=true;
+  for(const d of['dlg','adlg'])if($(d).open)$(d).close();
+  $('list').innerHTML=$('hist').innerHTML=$('fav').innerHTML=$('plats').innerHTML='';$('q').value='';say();
+  $('stats').hidden=$('acct').hidden=$('add').hidden=$('q').hidden=true;
+  $('auth').hidden=false;$('pass').value='';authView();
+}
+function signedInAs(d){
+  me=d.user;games=d.games;year=new Date().getFullYear();
+  $('auth').hidden=true;$('pass').value='';
+  $('acct').textContent=me.username;$('stats').hidden=$('acct').hidden=$('add').hidden=false;render();
+}
+$('swap').onclick=()=>{signup=!signup;authView()};
+$('aform').addEventListener('submit',async e=>{
+  e.preventDefault();if($('ago').disabled)return;
+  $('ago').disabled=true;showError('aerr');
+  const password=$('pass').value;
+  try{signedInAs(await(signup?api('POST','/api/signup',{email:$('email').value,username:$('user').value,password}):api('POST','/api/login',{login:$('user').value,password})))}
+  catch(x){showError('aerr',x.message)}
+  $('ago').disabled=false;
+});
+
+const ACTION={added:'Added',completed:'Completed',dropped:'Dropped',resumed:'Back to playing',redated:'Changed completion date',reviewed:'Reviewed',deleted:'Deleted'};
+$('acct').onclick=async()=>{
+  const n=games.length,c=games.filter(g=>g.status==='completed').length;
+  $('an').textContent=me.username;$('ainfo').textContent=`${me.email}. ${n} ${n===1?'game':'games'} played, ${c} completed.`;
+  $('fav').innerHTML='<option value="">None chosen</option>'+[...games].sort((a,b)=>a.title.localeCompare(b.title)).map(g=>`<option value="${esc(g.id)}">${esc(g.title)}</option>`).join('');
+  $('fav').value=me.favorite||'';
+  for(const f of['pform','xform']){$(f).reset();showError($(f).querySelector('.err'));$(f).parentElement.open=false}
+  showError('ferr');$('hist').innerHTML='<li><span>Loading…</span></li>';$('adlg').showModal();
+  try{
+    const h=await api('GET','/api/history');
+    $('hist').innerHTML=h.map(x=>`<li><div><b>${esc(x.title)}</b><span>${esc(ACTION[x.action]||x.action)}</span></div><span>${esc(new Date(x.at).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}))}</span></li>`).join('')||'<li><span>Games you add, complete and review will be listed here.</span></li>';
+  }catch(x){$('hist').innerHTML=`<li><span>${esc(x.message)}</span></li>`}
+};
+$('fav').addEventListener('change',async()=>{
+  const id=$('fav').value||null;showError('ferr');
+  try{await api('PUT','/api/favorite',{id});me.favorite=id;render()}catch(x){if(me){$('fav').value=me.favorite||'';showError('ferr',x.message)}}
+});
+$('aclose').onclick=()=>$('adlg').close();
+$('out').onclick=async()=>{try{await api('POST','/api/logout',{});signedOut()}catch(x){showError('ferr',x.message)}};
+const onForm=(id,run)=>$(id).addEventListener('submit',async e=>{
+  e.preventDefault();const b=$(id).querySelector('.go'),err=$(id).querySelector('.err');if(b.disabled)return;
+  b.disabled=true;showError(err);
+  try{await run()}catch(x){showError(err,x.message)}
+  b.disabled=false;
+});
+onForm('pform',async()=>{await api('PUT','/api/password',{current:$('p-old').value,next:$('p-new').value});$('adlg').close();toast('Password changed')});
+onForm('xform',async()=>{await api('DELETE','/api/account',{password:$('x-pass').value});signedOut()});
+
+(async()=>{
+  $('stats').hidden=true;render();
+  try{signedInAs(await api('GET','/api/me'))}
+  catch(x){signedOut();if(x.status!==401)showError('aerr',x.message)}
+})();
 }
 </script></body></html>

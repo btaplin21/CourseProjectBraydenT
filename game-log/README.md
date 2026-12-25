@@ -1,8 +1,38 @@
 # Game log
 
-A phone web app for tracking the games you play each year and the date you complete them.
-Everything is in `index.html`; there is no build step.
+A phone web app for tracking the games you play each year and the date you complete them,
+with an account for each player.
 
-It runs as a Claude artifact and stores one record per game in the artifact's database
-(`games/<id>`), so it needs to be opened there. Opening the file directly shows the
-layout but can't load or save games.
+## Run it
+
+Needs Node.js 22.13 or newer. There is nothing to install.
+
+    npm start        # http://localhost:3000
+    npm test
+
+## What is stored
+
+A SQLite database, `data/game-log.db` by default, holds:
+
+| Table | Contents |
+| --- | --- |
+| `users` | email, username, password hash (scrypt), favorite game |
+| `sessions` | hashed sign-in tokens, valid for 30 days |
+| `games` | each game's platform, status, dates, rating and review |
+| `history` | a dated entry each time a game is added, completed, dropped, reviewed or deleted |
+
+## Put it online
+
+Use a host that runs Node, serves HTTPS and has a **persistent disk**; without one, accounts
+are lost on each redeploy. Run a single instance and set:
+
+| Variable | Value |
+| --- | --- |
+| `NODE_ENV` | `production` (sign-in cookies are then sent over HTTPS only) |
+| `DB_PATH` | a file on the persistent disk, such as `/data/game-log.db` |
+| `TRUST_PROXY` | `1` if the host puts one proxy in front of the app, so attempt limits apply per visitor |
+| `PORT` | usually set by the host |
+
+## Not included yet
+
+Emails aren't verified, and there is no "forgot password" link: both need an email-sending service.
