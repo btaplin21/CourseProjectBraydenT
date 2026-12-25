@@ -124,3 +124,10 @@ test('non-JSON writes and unknown routes are refused', async () => {
   assert.equal((await c('GET', '/api/nope')).status, 404);
   assert.equal((await c('PUT', '/api/games', game())).status, 404);
 });
+
+test('game name suggestions need a signed-in player', async () => {
+  assert.equal((await client()('GET', '/api/titles?q=celeste')).status, 401);
+  const c = await join('typer');
+  assert.equal((await c('GET', '/api/titles?q=celes')).body[0].title, 'Celeste');
+  assert.deepEqual((await c('GET', '/api/titles')).body, []);
+});

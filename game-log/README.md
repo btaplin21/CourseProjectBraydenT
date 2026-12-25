@@ -21,6 +21,14 @@ A SQLite database, `data/game-log.db` by default, holds:
 | `games` | each game's platform, status, dates, rating and review |
 | `history` | a dated entry each time a game is added, completed, dropped, reviewed or deleted |
 
+## Game name suggestions
+
+`data-files/games.tsv.gz` lists about 184,000 games from [Wikidata](https://www.wikidata.org) (public
+domain, CC0), with release years and platforms. It covers every region, because Wikidata seldom records
+which regions a game came out in. Any name can still be typed. To refresh the list:
+
+    node tools/build-catalog.js
+
 ## Put it online
 
 Use a host that runs Node, serves HTTPS and has a **persistent disk**; without one, accounts
