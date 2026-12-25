@@ -35,7 +35,8 @@ export function openDb(path) {
       finished TEXT NOT NULL,
       rating   INTEGER NOT NULL CHECK (rating BETWEEN 0 AND 5),
       review   TEXT NOT NULL,
-      added    TEXT NOT NULL
+      added    TEXT NOT NULL,
+      info     TEXT             -- the game's id in the catalog, '' if it isn't there, NULL if not looked up yet
     );
     CREATE INDEX IF NOT EXISTS games_user ON games(user_id);
 
@@ -50,5 +51,7 @@ export function openDb(path) {
     );
     CREATE INDEX IF NOT EXISTS history_user ON history(user_id, id);
   `);
+  // Databases made before posters were added.
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('games') WHERE name = 'info'").get()) db.exec('ALTER TABLE games ADD COLUMN info TEXT');
   return db;
 }
