@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Game log</title>
+<meta name="claude:search" content="A phone-sized game tracker and play diary. Add the games you are playing, mark them complete with a date, rate them and keep notes. A bold red shelf stacks a cartridge in each month a game was finished, with a list of games below for each year. Also known as a video game log, backlog tracker or completion journal.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d0a0f);--ink:light-dark(#221016,#fff1ee);--soft:light-dark(#6d555c,#cfaeb4);--line:light-dark(#ead9dc,#4a2630);--field:light-dark(#fff,#2b121a);--red:light-dark(#c81d3a,#8f1229);--link:light-dark(#b01530,#ff9aa9);--sun:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.big{font-family:"Dela Gothic One",Rubik,sans-serif;font-weight:400;margin:0;line-height:1.1}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;padding:8px 16px;font-weight:500;cursor:pointer;background:none}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+main :focus-visible,dialog :focus-visible{outline-color:var(--link)}
+.go{background:var(--sun);color:#221016;font-weight:700}
+.wrap{max-width:760px;margin:auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+header{background:var(--red);color:#fff;padding-top:max(12px,env(safe-area-inset-top))}
+claude-header{display:flex;align-items:center;gap:4px;--claude-color:#fff;--claude-background:transparent}
+claude-header h1{font-size:18px;margin-right:auto}
+.year{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.year .big{font-size:clamp(44px,13vw,72px);line-height:1}
+.year button{width:48px;height:48px;padding:0;border:2px solid #fff;font-size:24px;line-height:1}
+.year div{display:flex;gap:8px}
+#tally{margin:6px 0 0;font-size:17px}
+#shelf{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(3px,1vw,8px);height:170px;margin-top:10px;border-bottom:8px solid #221016}
+#shelf>div{display:flex;flex-direction:column-reverse;gap:2px}
+#shelf i{display:block;flex:0 1 28px;min-height:3px;border-radius:4px 4px 1px 1px;background:var(--c);box-shadow:inset 0 -4px #0003;position:relative;overflow:hidden}
+#shelf i::after{content:"";position:absolute;inset:25% 20% 30%;background:#fff9;border-radius:2px}
+#months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(3px,1vw,8px);padding-block:8px 14px;text-align:center;font-size:13px}
+#months b{background:var(--sun);color:#221016;border-radius:4px}
+main{padding-block:18px 110px}
+#q{width:100%}
+input:not([type=radio]),select,textarea{width:100%;min-height:46px;padding:9px 12px;border:1.5px solid var(--soft);border-radius:10px;background:var(--field);font-size:16px}
+main h2{font-size:21px;margin:28px 0 4px;display:flex;justify-content:space-between}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
+li>i{align-self:stretch;margin-block:8px;border-radius:3px;background:var(--c);border:1px solid #0003}
+li .open{text-align:left;padding:8px 0;font-weight:400;border-radius:4px}
+li b{display:block;font-size:17px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+li span{color:var(--soft);font-size:14px;display:block;overflow-wrap:anywhere}
+li .when{text-align:right;color:var(--ink);font-weight:500}
+#msg{padding:36px 0;max-width:34em}#msg h2{display:block;margin:0 0 8px;font-size:24px}#msg p{margin:0;color:var(--soft)}
+#add{position:fixed;z-index:2;right:max(16px,calc(50vw - 364px));bottom:max(18px,env(safe-area-inset-bottom));min-height:56px;padding-inline:24px;box-shadow:0 4px 0 #221016;font-size:17px;border-radius:14px}
+dialog{width:min(520px,100%);max-width:100%;max-height:94dvh;margin:auto auto 0;border:0;border-radius:20px 20px 0 0;background:var(--bg);color:var(--ink);padding:22px max(18px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom));overflow-y:auto}
+dialog::backdrop{background:#1d0a0fb3}
+@media(min-width:600px){dialog{margin:auto;border-radius:20px}}
+dialog h2{font-size:24px;margin-bottom:14px;overflow-wrap:anywhere}
+label.f{display:block;font-weight:500;margin-bottom:14px}label.f>*{margin-top:4px;font-weight:400}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+fieldset{border:0;padding:0;margin:0 0 14px}legend{font-weight:500;padding:0;margin-bottom:4px}
+.seg{display:flex;gap:6px}.seg label{flex:1;position:relative;text-align:center}
+.seg input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:grid;place-items:center;min-height:44px;border:1.5px solid var(--soft);border-radius:10px;font-size:15px}
+.seg input:checked+span{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.seg input:focus-visible+span{outline:3px solid var(--link);outline-offset:2px}
+.acts{display:flex;gap:8px;align-items:center}.acts .go{margin-left:auto}
+#del{color:var(--link);padding-inline:8px}
+#err{color:var(--link);font-weight:500;margin:0 0 12px}
+#toast{position:fixed;z-index:3;left:16px;right:16px;bottom:88px;max-width:420px;margin:auto;background:#221016;color:#fff;border:1px solid #fff4;border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;justify-content:space-between;min-height:56px;overflow-wrap:anywhere}
+#toast button{color:var(--sun)}
+</style></head><body>
+<header><div class="wrap">
+<claude-header><h1>Game log</h1></claude-header>
+<div class="year"><span class="big" id="yr" aria-live="polite"></span><div><button id="prev" aria-label="Previous year">‹</button><button id="next" aria-label="Next year">›</button></div></div>
+<p id="tally">Loading your games…</p>
+<div id="shelf" role="img" aria-label="Games completed each month"></div>
+<div id="months" aria-hidden="true"></div>
+</div></header>
+<main class="wrap">
+<input id="q" type="search" placeholder="Search games, platforms, notes" aria-label="Search games" hidden>
+<div id="msg" hidden><h2></h2><p></p></div>
+<div id="list"></div>
+</main>
+<button id="add" class="go" disabled>Add game</button>
+<div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div>
+<dialog id="dlg" aria-labelledby="dt"><form id="form" novalidate>
+<h2 id="dt"></h2>
+<div id="basics">
+<label class="f">Game<input id="title" maxlength="120" autocomplete="off"></label>
+<label class="f">Platform<input id="platform" list="plats" maxlength="40" autocomplete="off" placeholder="PS5, Switch, PC…"></label><datalist id="plats"></datalist>
+<fieldset><legend>Status</legend><div class="seg" id="status"></div></fieldset>
+</div>
+<div class="two"><label class="f" id="sw">Started<input id="started" type="date"></label><label class="f" id="fw">Completed<input id="finished" type="date"></label></div>
+<fieldset id="rw"><legend>Your rating out of 5</legend><div class="seg" id="rating"></div></fieldset>
+<label class="f">Notes<textarea id="notes" rows="2" maxlength="2000"></textarea></label>
+<p id="err" role="alert" hidden></p>
+<div class="acts"><button type="button" id="del">Delete</button><button type="button" id="cancel">Cancel</button><button class="go" id="save">Save</button></div>
+</form></dialog>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const yearOf=s=>s?+s.slice(0,4):0;
+const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+// Stored dates are local YYYY-MM-DD strings; read the parts so time zones never shift them.
+const nice=s=>{const[y,m,d]=s.split('-').map(Number);return M[m-1]+' '+d+(y===year?'':', '+y)};
+const STATUS={playing:'Playing',completed:'Completed',dropped:'Dropped'};
+const COLORS=['#ffd23f','#ff9f7a','#7fd6d0','#f7b8d0','#fff1ee','#8fb8ff','#e0701f','#2f9c95'];
+const color=p=>{let h=0;for(const c of(p||'').trim().toLowerCase())h=(h*31+c.charCodeAt(0))>>>0;return COLORS[h%COLORS.length]};
+
+let db=null,games=null,year=new Date().getFullYear(),draft=null,undoGame=null,toastTimer=0;
+
+$('status').innerHTML=Object.entries(STATUS).map(([k,v])=>`<label><input type="radio" name="status" id="s-${k}" value="${k}"><span>${v}</span></label>`).join('');
+$('rating').innerHTML=[0,1,2,3,4,5].map(n=>`<label><input type="radio" name="rating" id="r-${n}" value="${n}"><span>${n||'None'}</span></label>`).join('');
+const pick=(name,v)=>{const e=document.querySelector(`input[name=${name}][value="${v}"]`);if(e)e.checked=true};
+const picked=name=>document.querySelector(`input[name=${name}]:checked`)?.value;
+
+// A game belongs to every year from its start to its finish; a dropped one only to its start year.
+const inYear=(g,y)=>{
+  const end=g.status==='completed'?yearOf(g.finished):g.status==='playing'?new Date().getFullYear():0;
+  const start=yearOf(g.started)||end||yearOf(g.added);
+  return y>=start&&y<=Math.max(start,end);
+};
+
+function say(h,p){$('msg').hidden=!h;$('msg').children[0].textContent=h||'';$('msg').children[1].textContent=p||''}
+
+function row(g){
+  const sub=[g.platform,g.rating?`Rated ${g.rating}/5`:'',g.status!=='completed'&&g.started?'Started '+nice(g.started):''].filter(Boolean).join(', ');
+  const right=g.status==='completed'?`<span class="when">${esc(nice(g.finished))}</span>`:g.status==='playing'?`<button class="go" data-done="${esc(g.id)}" aria-label="Complete ${esc(g.title)}">Complete</button>`:'';
+  return `<li style="--c:${color(g.platform)}"><i></i><button class="open" data-id="${esc(g.id)}"><b>${esc(g.title)}</b>${sub?`<span>${esc(sub)}</span>`:''}${g.notes?`<span>${esc(g.notes)}</span>`:''}</button>${right}</li>`;
+}
+
+function render(){
+  const now=new Date(),cur=now.getFullYear();
+  $('yr').textContent=year;$('next').disabled=year>=cur;
+  $('months').innerHTML=M.map((m,i)=>year===cur&&i===now.getMonth()?`<b>${m[0]}</b>`:`<span>${m[0]}</span>`).join('');
+  const all=games||[],mine=all.filter(g=>inYear(g,year));
+  const done=all.filter(g=>g.status==='completed'&&yearOf(g.finished)===year).sort((a,b)=>a.finished<b.finished?-1:1);
+  const by=M.map((_,i)=>done.filter(g=>+g.finished.slice(5,7)===i+1));
+  $('shelf').innerHTML=by.map(c=>`<div>${c.map(g=>`<i style="--c:${color(g.platform)}"></i>`).join('')}</div>`).join('');
+  $('shelf').setAttribute('aria-label','Games completed each month: '+(by.map((c,i)=>c.length?`${M[i]} ${c.length}`:'').filter(Boolean).join(', ')||'none yet'));
+  if(!games)return;
+  $('tally').textContent=`${done.length} completed, ${mine.length} played`;
+  $('plats').innerHTML=[...new Set(all.map(g=>g.platform).filter(Boolean))].sort().map(p=>`<option value="${esc(p)}">`).join('');
+  $('q').hidden=!mine.length;
+  const q=mine.length?$('q').value.trim().toLowerCase():'';
+  const hit=mine.filter(g=>[g.title,g.platform,g.notes].join(' ').toLowerCase().includes(q));
+  const date=g=>(g.status==='completed'?g.finished:g.started)||g.added||'';
+  $('list').innerHTML=Object.entries(STATUS).map(([k,v])=>{
+    const r=hit.filter(g=>g.status===k).sort((a,b)=>date(b).localeCompare(date(a))||a.title.localeCompare(b.title));
+    return r.length?`<section><h2>${v}<span>${r.length}</span></h2><ul>${r.map(row).join('')}</ul></section>`:'';
+  }).join('');
+  if(!mine.length)say(year===cur?'What are you playing?':`Nothing logged for ${year}`,year===cur?'Add a game you’ve played this year. When you complete one, it lands on the shelf in the month you finished it.':'Add a game and set its dates to put it in this year.');
+  else if(!hit.length)say('No matches',`Nothing in ${year} matches that search.`);
+  else say();
+}
+
+function fields(){
+  const s=picked('status');
+  $('fw').hidden=s!=='completed';$('rw').hidden=s==='playing';
+  $('sw').hidden=!!draft?.quick;$('basics').hidden=!!draft?.quick;
+  $('finished').max=$('started').max=today();
+}
+const values=()=>({title:$('title').value.trim(),platform:$('platform').value.trim(),status:picked('status'),started:$('started').value,finished:$('finished').value,rating:+picked('rating')||0,notes:$('notes').value.trim()});
+function openForm(g,quick,saved){
+  draft={id:g?.id||null,base:g||null,quick:!!quick,touched:!!saved?.touched};
+  const v=saved?.v||{title:'',platform:'',started:'',rating:0,notes:'',...g,status:quick?'completed':g?.status||'playing',finished:g?.finished||today()};
+  for(const k of['title','platform','started','finished','notes'])$(k).value=v[k]||'';
+  pick('status',v.status);pick('rating',v.rating||0);
+  $('dt').textContent=quick?`Completed ${g.title}`:g?'Edit game':'Add game';
+  $('del').hidden=!g||!!quick;$('err').hidden=true;$('save').disabled=false;
+  fields();if(!$('dlg').open)$('dlg').showModal();
+  if(!g)$('title').focus();
+}
+const fail=(m,el)=>{$('err').textContent=m;$('err').hidden=false;el?.focus()};
+
+async function submit(e){
+  e.preventDefault();if(!draft||$('save').disabled)return;
+  const d=draft,v=values();
+  if(!v.title)return fail('Enter the game’s name.',$('title'));
+  if(v.status==='completed'){
+    // An untouched default means "today", even if the form sat open past midnight.
+    if(!d.base?.finished&&!d.touched)v.finished=today();
+    if(!v.finished)return fail('Choose the date you completed it.',$('finished'));
+    if(v.finished>today())return fail('The completion date can’t be in the future.',$('finished'));
+    if(v.started&&v.started>v.finished)return fail('The start date is after the completion date.',$(d.quick?'finished':'started'));
+  }else v.finished='';
+  if(v.started>today())return fail('The start date can’t be in the future.',$('started'));
+  if(v.status==='playing')v.rating=0;
+  const id=d.id||crypto.randomUUID();d.id=id; // same id if a failed save is retried
+  $('save').disabled=true;
+  try{
+    await db.doc('games/'+id).set({...v,added:d.base?.added||today()});
+    if(draft===d){
+      $('dlg').close();
+      const g={...v,id,added:d.base?.added||today()};
+      if(!inYear(g,year))year=yearOf(g.finished)||yearOf(g.started)||new Date().getFullYear();
+      $('q').value='';render();
+      toast(v.status==='completed'&&d.base?.status!=='completed'?`${v.title} completed ${nice(v.finished)}`:`${v.title} saved`);
+    }
+  }catch(x){if(draft===d){fail('That didn’t save. Check your connection and try again.');$('save').disabled=false}}
+}
+function toast(t,g){
+  clearTimeout(toastTimer);undoGame=g||null;
+  $('toast').firstElementChild.textContent=t;$('undo').hidden=!g;$('toast').hidden=false;
+  toastTimer=setTimeout(()=>{$('toast').hidden=true;undoGame=null},g?8000:3000);
+}
+async function remove(){
+  const d=draft,g=d?.base;if(!g)return;
+  $('del').disabled=true;
+  try{await db.doc('games/'+g.id).delete();if(draft===d)$('dlg').close();toast(`${g.title} deleted`,g)}
+  catch(x){fail('That didn’t delete. Check your connection and try again.')}
+  $('del').disabled=false;
+}
+async function undo(){
+  const g=undoGame;if(!g)return;
+  const{id,...v}=g;
+  try{await db.doc('games/'+id).set(v);toast(`${g.title} restored`)}catch(x){toast('Couldn’t restore it. Try Undo again.',g)}
+}
+
+$('form').addEventListener('submit',submit);
+$('status').addEventListener('change',fields);
+$('finished').addEventListener('input',()=>{if(draft)draft.touched=true});
+$('cancel').onclick=()=>$('dlg').close();
+$('dlg').addEventListener('close',()=>{draft=null});
+$('del').onclick=remove;$('undo').onclick=undo;
+$('add').onclick=()=>openForm();
+$('prev').onclick=()=>{year--;render()};$('next').onclick=()=>{year++;render()};
+$('q').addEventListener('input',render);
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const g=games.find(x=>x.id===(b.dataset.done||b.dataset.id));if(g)openForm(g,!!b.dataset.done);
+});
+
+async function start(state){
+  if(state?.year)year=state.year;
+  render();
+  const slow=setTimeout(()=>{$('tally').textContent='';say('Still loading your games','Check your connection. They’ll appear here as soon as they arrive.')},10000);
+  const broken=()=>{clearTimeout(slow);$('add').disabled=true;$('tally').textContent='';say('Can’t reach your games','Open this page while signed in to Claude, then reload it to try again.')};
+  try{db=await window.claude?.use('db')}catch(x){}
+  if(!db)return broken();
+  let first=true;
+  db.collection('games').onSnapshot(s=>{
+    // An empty cached answer doesn't prove there are no games yet.
+    if(first&&s.metadata?.fromCache&&!s.docs.length)return;
+    clearTimeout(slow);
+    games=s.docs.map(d=>({...d.data(),id:d.id})).filter(g=>g.title&&STATUS[g.status]&&(g.status!=='completed'||g.finished));
+    $('add').disabled=false;render();
+    if(first){first=false;const f=state?.form;if(f){const g=games.find(x=>x.id===f.id);if(g||!f.id)openForm(g,f.quick&&g,f)}}
+  },broken);
+}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({year,form:$('dlg').open&&draft?{id:draft.base?.id||null,quick:draft.quick,touched:draft.touched,v:values()}:null}));
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script></body></html>
