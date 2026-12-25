@@ -125,7 +125,7 @@ export function createApp({ dbPath = ':memory:', secureCookies = false, trustPro
 
   const signedIn = {
     'GET /api/me': ({ user }) => account(user),
-    'GET /api/titles': ({ query }) => suggest((query.get('q') ?? '').slice(0, 120)),
+    'GET /api/titles': ({ query }) => suggest((query.get('q') ?? '').slice(0, 120), Math.max(0, Math.trunc(+query.get('from')) || 0)),
     'GET /api/history': ({ user }) => q('SELECT title, action, at FROM history WHERE user_id = ? ORDER BY id DESC LIMIT 200').all(user),
     'PUT /api/games'({ user, id, body }) {
       const g = readGame(body);

@@ -15,31 +15,36 @@ export const words = s => s.normalize('NFKD').replace(/\p{M}|['’`]/gu, '').toL
 export function openCatalog(source = gunzipSync(readFileSync(file)).toString('utf8')) {
   const text = '\n' + source;
 
-  /** Up to `max` games whose names contain a match for `needle` and every one of `rest`. */
-  function* find(needle, rest, max) {
-    for (let at = 0, n = 0; n < max && (at = text.indexOf(needle, at)) !== -1;) {
+  /** Every line whose names contain all of `tokens`, each a space and the start of a word. */
+  function* find([first, ...rest]) {
+    for (let at = 0; (at = text.indexOf(first, at)) !== -1;) {
       const start = text.lastIndexOf('\n', at) + 1;
       const end = text.indexOf('\n', at);
       const line = text.slice(start, end === -1 ? undefined : end);
       const names = line.slice(0, line.indexOf('\t'));
-      if (at - start < names.length && rest.every(r => names.includes(r))) { n++; yield line; }
+      if (at - start < names.length && rest.every(r => names.includes(r))) yield [line, names];
       at = end === -1 ? text.length : end;
     }
   }
 
-  return function search(query, max = 8) {
+  /** One page of matches, best first, and how many there are in all. */
+  return function search(query, from = 0, size = 40) {
     const q = words(query);
-    if (q.length < 2) return [];
+    if (q.length < 2) return { total: 0, games: [] };
     const tokens = q.split(' ').map(t => ' ' + t).sort((a, b) => b.length - a.length);
-    const lines = new Set([
-      ...find(`/ ${q} /`, [], max),
-      ...find(`/ ${q}`, [], max * 3),
-      ...find(tokens[0], tokens.slice(1), max * 5),
-    ]);
-    return [...lines].map(line => {
-      const [names, title, year, platforms, known] = line.split('\t');
-      const match = names.includes(`/ ${q} /`) ? 3 : names.includes(`/ ${q}`) ? 1.5 : 0;
-      return { title, year: +year || null, platforms: platforms ? platforms.split('|') : [], score: match + Math.log2(1 + +known) };
-    }).sort((a, b) => b.score - a.score).slice(0, max).map(({ score, ...game }) => game);
+    const whole = `/ ${q} /`, opening = `/ ${q}`;
+    const hits = [];
+    for (const [line, names] of find(tokens)) {
+      const match = names.includes(whole) ? 3 : names.includes(opening) ? 1.5 : 0;
+      hits.push({ line, score: match + Math.log2(1 + +line.slice(line.lastIndexOf('\t') + 1)) });
+    }
+    hits.sort((a, b) => b.score - a.score);
+    return {
+      total: hits.length,
+      games: hits.slice(from, from + size).map(({ line }) => {
+        const [, title, year, platforms] = line.split('\t');
+        return { title, year: +year || null, platforms: platforms ? platforms.split('|') : [] };
+      }),
+    };
   };
 }
