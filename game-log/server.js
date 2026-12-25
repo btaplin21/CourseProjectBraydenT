@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { openCatalog } from './catalog.js';
 import { openDb } from './db.js';
 import { checkPassword, hashPassword, hashToken, limiter, newToken } from './auth.js';
 
@@ -45,6 +46,7 @@ function readPassword(value) {
 
 export function createApp({ dbPath = ':memory:', secureCookies = false, trustProxy = false, ipHeader = '' } = {}) {
   const db = openDb(dbPath);
+  const suggest = openCatalog();
   const sql = {};
   const q = s => (sql[s] ??= db.prepare(s));
   const page = readFileSync(new URL('./public/index.html', import.meta.url), 'utf8');
@@ -123,6 +125,7 @@ export function createApp({ dbPath = ':memory:', secureCookies = false, trustPro
 
   const signedIn = {
     'GET /api/me': ({ user }) => account(user),
+    'GET /api/titles': ({ query }) => suggest((query.get('q') ?? '').slice(0, 120)),
     'GET /api/history': ({ user }) => q('SELECT title, action, at FROM history WHERE user_id = ? ORDER BY id DESC LIMIT 200').all(user),
     'PUT /api/games'({ user, id, body }) {
       const g = readGame(body);
@@ -191,7 +194,7 @@ export function createApp({ dbPath = ':memory:', secureCookies = false, trustPro
   }
 
   async function handle(req, res) {
-    const path = req.url.split('?')[0];
+    const [path, search] = req.url.split('?');
     if (req.method === 'GET' && path === '/') return void res.writeHead(200, pageHeaders).end(page);
     const [, id] = path.match(/^\/api\/games\/([0-9a-f-]{36})$/) || [];
     const route = `${req.method} ${id ? '/api/games' : path}`;
@@ -200,7 +203,7 @@ export function createApp({ dbPath = ':memory:', secureCookies = false, trustPro
     const body = req.method === 'GET' ? {} : await readBody(req);
     const token = /(?:^|;\s*)session=([\w-]+)/.exec(req.headers.cookie || '')?.[1];
     const forwarded = trustProxy && req.headers['x-forwarded-for']?.split(',').at(-1).trim();
-    const ctx = { res, id, body, token, ip: (ipHeader && req.headers[ipHeader]) || forwarded || req.socket.remoteAddress };
+    const ctx = { res, id, body, token, query: new URLSearchParams(search), ip: (ipHeader && req.headers[ipHeader]) || forwarded || req.socket.remoteAddress };
     if (known(signedIn)) {
       const session = token && q('SELECT user_id FROM sessions WHERE token_hash = ? AND expires_at > ?').get(hashToken(token), Date.now());
       need(session, 'Sign in to continue.', 401);
