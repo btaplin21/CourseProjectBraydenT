@@ -33,6 +33,12 @@ are lost on each redeploy. Run a single instance and set:
 | `TRUST_PROXY` | `1` if the host puts one proxy in front of the app, so attempt limits apply per visitor |
 | `PORT` | usually set by the host |
 
+### Railway
+
+Set the service's root directory to `/game-log` and attach a volume (any mount path, such as
+`/data`). No variables are needed: the app finds the volume itself, and refuses to start without one
+so that data can't be lost on a restart.
+
 ## Not included yet
 
 Emails aren't verified, and there is no "forgot password" link: both need an email-sending service.

@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDb } from './db.js';
 import { checkPassword, hashPassword, hashToken, limiter, newToken } from './auth.js';
@@ -42,7 +43,7 @@ function readPassword(value) {
   return value;
 }
 
-export function createApp({ dbPath = ':memory:', secureCookies = false, trustProxy = false } = {}) {
+export function createApp({ dbPath = ':memory:', secureCookies = false, trustProxy = false, ipHeader = '' } = {}) {
   const db = openDb(dbPath);
   const sql = {};
   const q = s => (sql[s] ??= db.prepare(s));
@@ -199,7 +200,7 @@ export function createApp({ dbPath = ':memory:', secureCookies = false, trustPro
     const body = req.method === 'GET' ? {} : await readBody(req);
     const token = /(?:^|;\s*)session=([\w-]+)/.exec(req.headers.cookie || '')?.[1];
     const forwarded = trustProxy && req.headers['x-forwarded-for']?.split(',').at(-1).trim();
-    const ctx = { res, id, body, token, ip: forwarded || req.socket.remoteAddress };
+    const ctx = { res, id, body, token, ip: (ipHeader && req.headers[ipHeader]) || forwarded || req.socket.remoteAddress };
     if (known(signedIn)) {
       const session = token && q('SELECT user_id FROM sessions WHERE token_hash = ? AND expires_at > ?').get(hashToken(token), Date.now());
       need(session, 'Sign in to continue.', 401);
@@ -225,12 +226,20 @@ export function createApp({ dbPath = ':memory:', secureCookies = false, trustPro
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const production = process.env.NODE_ENV === 'production';
+  // Railway sets these itself, so nothing has to be configured by hand there.
+  const onRailway = Boolean(process.env.RAILWAY_PROJECT_ID);
+  const volume = process.env.RAILWAY_VOLUME_MOUNT_PATH;
+  if (onRailway && !volume && !process.env.DB_PATH) {
+    console.error('No volume is attached to this service, so accounts and games would be lost on every restart. Attach a volume, then redeploy.');
+    process.exit(1);
+  }
+  const production = onRailway || process.env.NODE_ENV === 'production';
   const port = +(process.env.PORT || 3000);
   const { server } = createApp({
-    dbPath: process.env.DB_PATH || fileURLToPath(new URL('./data/game-log.db', import.meta.url)),
+    dbPath: process.env.DB_PATH || (volume && join(volume, 'game-log.db')) || fileURLToPath(new URL('./data/game-log.db', import.meta.url)),
     secureCookies: production,
     trustProxy: process.env.TRUST_PROXY === '1',
+    ipHeader: onRailway ? 'x-real-ip' : '', // Railway's edge overwrites any value a visitor sends
   });
   server.listen(port, () => console.log(`Game log is running at http://localhost:${port}`));
   for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { server.close(() => process.exit(0)); server.closeAllConnections(); });
