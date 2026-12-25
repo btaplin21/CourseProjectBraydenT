@@ -21,11 +21,21 @@ A SQLite database, `data/game-log.db` by default, holds:
 | `games` | each game's platform, status, dates, rating and review |
 | `history` | a dated entry each time a game is added, completed, dropped, reviewed or deleted |
 
-## Game name suggestions
+## Game names, posters and descriptions
 
-`data-files/games.tsv.gz` lists about 184,000 games from [Wikidata](https://www.wikidata.org) (public
-domain, CC0), with release years and platforms. It covers every region, because Wikidata seldom records
-which regions a game came out in. Any name can still be typed. To refresh the list:
+`data-files/` lists about 184,000 games from every region. Any other name can still be typed.
+
+| What | Where it comes from |
+| --- | --- |
+| Names, years, platforms, genres | [Wikidata](https://www.wikidata.org) (public domain, CC0) |
+| Posters | Steam's store, or the game's Wikipedia article |
+| Descriptions | The game's Wikipedia article (CC BY-SA, linked in the app), or Steam's store |
+
+About 80% of the games have a poster source. The phone loads images straight from Steam and Wikipedia,
+and asks Wikipedia for its own posters and descriptions; the rest is in `data-files/`. Posters belong to
+the games' publishers. Games Steam labels adults-only get no Steam poster or description.
+
+To refresh the list:
 
     node tools/build-catalog.js
 

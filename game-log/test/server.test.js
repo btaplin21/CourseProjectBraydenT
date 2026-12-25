@@ -1,5 +1,9 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join as joinPath } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { createApp } from '../server.js';
 
 let app, base;
@@ -131,4 +135,33 @@ test('game name suggestions need a signed-in player', async () => {
   assert.equal((await c('GET', '/api/titles?q=celes')).body.games[0].title, 'Celeste');
   assert.deepEqual((await c('GET', '/api/titles')).body, { total: 0, games: [] });
   assert.equal((await c('GET', '/api/titles?q=celes&from=-5')).body.games[0].title, 'Celeste');
+});
+
+test('logged games carry their poster, whether chosen or typed', async () => {
+  const c = await join('poster');
+  const { id: info } = (await c('GET', '/api/titles?q=celeste')).body.games[0];
+  const chosen = (await c('PUT', '/api/games/' + uuid(), game({ info }))).body;
+  const typed = (await c('PUT', '/api/games/' + uuid(), game())).body;
+  assert.equal(typed.info, info);
+  assert.ok(chosen.art || chosen.wiki);
+  assert.equal((await c('PUT', '/api/games/' + uuid(), game({ title: 'zzqx', info: 'Q0' }))).body.info, '');
+  assert.equal((await c('GET', '/api/me')).body.games.find(g => g.id === chosen.id).art, chosen.art);
+  assert.equal((await c('GET', '/api/info?id=' + info)).body.title, 'Celeste');
+  assert.equal((await c('GET', '/api/info?id=nope')).status, 404);
+  assert.equal((await client()('GET', '/api/info?id=' + info)).status, 401);
+});
+
+test('databases from before posters gain them on the next start', async () => {
+  const path = joinPath(mkdtempSync(joinPath(tmpdir(), 'game-log-')), 'old.db');
+  const old = new DatabaseSync(path);
+  old.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT, username TEXT, password_hash TEXT, favorite_id TEXT, created_at TEXT);
+    CREATE TABLE games (id TEXT PRIMARY KEY, user_id INTEGER, title TEXT, platform TEXT, status TEXT, started TEXT, finished TEXT, rating INTEGER, review TEXT, added TEXT);
+    INSERT INTO games VALUES ('a', 1, 'Celeste', 'PC', 'playing', '', '', 0, 'kept', '2026-01-05'), ('b', 1, 'zzqx', '', 'playing', '', '', 0, '', '2026-01-05')`);
+  old.close();
+  const { server, db } = createApp({ dbPath: path });
+  const rows = db.prepare('SELECT info, review FROM games ORDER BY id').all();
+  assert.match(rows[0].info, /^Q\d+$/);
+  assert.equal(rows[0].review, 'kept');
+  assert.equal(rows[1].info, '');
+  server.emit('close');
 });

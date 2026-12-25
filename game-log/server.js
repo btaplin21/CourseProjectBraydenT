@@ -46,7 +46,7 @@ function readPassword(value) {
 
 export function createApp({ dbPath = ':memory:', secureCookies = false, trustProxy = false, ipHeader = '' } = {}) {
   const db = openDb(dbPath);
-  const suggest = openCatalog();
+  const catalog = openCatalog();
   const sql = {};
   const q = s => (sql[s] ??= db.prepare(s));
   const page = readFileSync(new URL('./public/index.html', import.meta.url), 'utf8');
@@ -55,7 +55,7 @@ export function createApp({ dbPath = ':memory:', secureCookies = false, trustPro
   const pageHeaders = {
     'content-type': 'text/html; charset=utf-8',
     'cache-control': 'no-cache',
-    'content-security-policy': `default-src 'none'; script-src ${scripts}; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
+    'content-security-policy': `default-src 'none'; script-src ${scripts}; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://en.wikipedia.org; img-src data: https://shared.akamai.steamstatic.com https://upload.wikimedia.org https://thumb.wikimedia.org; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
   };
   const loginPair = limiter(10, 15 * MINUTES), loginIp = limiter(60, 15 * MINUTES), signupIp = limiter(20, 60 * MINUTES);
   const passwordTry = limiter(10, 15 * MINUTES);
@@ -76,9 +76,12 @@ export function createApp({ dbPath = ':memory:', secureCookies = false, trustPro
     q('INSERT INTO sessions VALUES (?, ?, ?)').run(hashToken(token), userId, Date.now() + SESSION_MS);
     res.setHeader('set-cookie', cookie(token, SESSION_MS / 1000));
   }
+  for (const g of q('SELECT id, title, platform FROM games WHERE info IS NULL').all())
+    q('UPDATE games SET info = ? WHERE id = ?').run(catalog.match(g.title, g.platform), g.id);
+  const withPoster = g => ({ ...g, ...catalog.look(g.info) });
   const account = id => ({
     user: { ...q('SELECT email, username, favorite_id AS favorite, created_at AS created FROM users WHERE id = ?').get(id) },
-    games: q('SELECT id, title, platform, status, started, finished, rating, review, added FROM games WHERE user_id = ?').all(id),
+    games: q('SELECT id, title, platform, status, started, finished, rating, review, added, info FROM games WHERE user_id = ?').all(id).map(withPoster),
   });
 
   const open = {
@@ -125,23 +128,29 @@ export function createApp({ dbPath = ':memory:', secureCookies = false, trustPro
 
   const signedIn = {
     'GET /api/me': ({ user }) => account(user),
-    'GET /api/titles': ({ query }) => suggest((query.get('q') ?? '').slice(0, 120), Math.max(0, Math.trunc(+query.get('from')) || 0)),
+    'GET /api/titles': ({ query }) => catalog.search((query.get('q') ?? '').slice(0, 120), Math.max(0, Math.trunc(+query.get('from')) || 0)),
+    'GET /api/info'({ query }) {
+      const found = catalog.info(query.get('id') ?? '');
+      need(found, 'There’s no information about that game.', 404);
+      return found;
+    },
     'GET /api/history': ({ user }) => q('SELECT title, action, at FROM history WHERE user_id = ? ORDER BY id DESC LIMIT 200').all(user),
     'PUT /api/games'({ user, id, body }) {
       const g = readGame(body);
+      g.info = typeof body.info === 'string' && catalog.has(body.info) ? body.info : catalog.match(g.title, g.platform);
       return atomic(() => {
         const old = q('SELECT * FROM games WHERE id = ?').get(id);
         need(!old || old.user_id === user, 'That game isn’t in your log.', 404);
-        q(`INSERT INTO games (id, user_id, title, platform, status, started, finished, rating, review, added)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        q(`INSERT INTO games (id, user_id, title, platform, status, started, finished, rating, review, added, info)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT (id) DO UPDATE SET title = excluded.title, platform = excluded.platform, status = excluded.status,
-             started = excluded.started, finished = excluded.finished, rating = excluded.rating, review = excluded.review`)
-          .run(id, user, g.title, g.platform, g.status, g.started, g.finished, g.rating, g.review, g.added);
+             started = excluded.started, finished = excluded.finished, rating = excluded.rating, review = excluded.review, info = excluded.info`)
+          .run(id, user, g.title, g.platform, g.status, g.started, g.finished, g.rating, g.review, g.added, g.info);
         if (!old) log(user, id, g.title, 'added');
         if (g.status !== (old?.status ?? 'playing')) log(user, id, g.title, g.status === 'playing' ? 'resumed' : g.status);
         else if (old && old.finished !== g.finished) log(user, id, g.title, 'redated');
         if (g.review && g.review !== old?.review || g.rating && g.rating !== old?.rating) log(user, id, g.title, 'reviewed');
-        return { ...g, id, added: old?.added ?? g.added };
+        return withPoster({ ...g, id, added: old?.added ?? g.added });
       });
     },
     'DELETE /api/games'({ user, id }) {
@@ -224,7 +233,7 @@ export function createApp({ dbPath = ':memory:', secureCookies = false, trustPro
         .end(JSON.stringify({ error: e.status ? e.message : 'Something went wrong. Try again.' }));
     });
   });
-  server.on('close', () => db.close());
+  server.on('close', () => { db.close(); catalog.close(); });
   return { server, db };
 }
 

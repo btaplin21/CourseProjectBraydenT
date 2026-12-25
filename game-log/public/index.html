@@ -37,11 +37,12 @@ main{padding-block:18px 110px}
 input:not([type=radio]),select,textarea{width:100%;min-height:46px;padding:9px 12px;border:1.5px solid var(--soft);border-radius:10px;background:var(--field);font-size:16px}
 main h2{font-size:21px;margin:28px 0 4px;display:flex;justify-content:space-between}
 ul{list-style:none;margin:0;padding:0}
-li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
-li>i{align-self:stretch;margin-block:8px;border-radius:3px;background:var(--c);border:1px solid #0003}
+li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
+.pic{position:relative;display:grid;place-items:center;width:48px;aspect-ratio:2/3;overflow:hidden;border-radius:5px;background:var(--c);color:#221016;box-shadow:0 0 0 1px #0002;font:400 20px/1 "Dela Gothic One",Rubik,sans-serif}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 li .open{text-align:left;padding:8px 0;font-weight:400;border-radius:4px}
 li b{display:block;font-size:17px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
-li span{color:var(--soft);font-size:14px;display:block;overflow-wrap:anywhere}
+li span:not(.pic){color:var(--soft);font-size:14px;display:block;overflow-wrap:anywhere}
 li .when{text-align:right;color:var(--ink);font-weight:500}
 #msg{padding:36px 0;max-width:34em}#msg h2{display:block;margin:0 0 8px;font-size:24px}#msg p{margin:0;color:var(--soft)}
 #add{position:fixed;z-index:2;right:max(16px,calc(50vw - 364px));bottom:max(18px,env(safe-area-inset-bottom));min-height:56px;padding-inline:24px;box-shadow:0 4px 0 #221016;font-size:17px;border-radius:14px}
@@ -77,12 +78,22 @@ dialog.find{inset:var(--top,0px) 0 auto;margin:0 auto;height:var(--seen,100dvh);
 .find label.f{margin-bottom:2px}
 #bar{flex:none;display:flex;align-items:center;justify-content:space-between}
 #sugg{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin-inline:-12px;border-top:1px solid var(--line);padding-bottom:max(12px,env(safe-area-inset-bottom))}
-#sugg button{display:block;width:100%;text-align:left;border-radius:0;padding:8px 12px;font-weight:400;line-height:1.3;overflow-wrap:anywhere}
-#sugg button+button{border-top:1px solid var(--line)}
-#sugg button:hover,#sugg [aria-selected=true]{background:var(--line)}
-#sugg b{display:block;font-weight:500}#sugg span{display:block;color:var(--soft);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sugg>div{display:flex;align-items:center}
+#sugg>div+div{border-top:1px solid var(--line)}
+#sugg [role=option]{flex:1;display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center;text-align:left;border-radius:0;padding:8px 4px 8px 12px;font-weight:400;line-height:1.3;overflow-wrap:anywhere}
+#sugg .pic{width:40px;font-size:17px}
+#sugg [data-info]{flex:none;width:48px;padding:0;color:var(--link);font-size:14px;text-decoration:underline}
+#sugg [aria-selected=true]{background:var(--line)}@media(hover:hover){#sugg [role=option]:hover{background:var(--line)}}
+#sugg b{display:block;font-weight:500}#sugg b+span{display:block;color:var(--soft);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #chips{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 14px}
 #chips button{border:1.5px solid var(--soft);font-size:15px;padding-inline:12px}#chips [aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+#idlg{text-align:center}#idlg .pic{width:min(210px,58vw);margin:4px auto 18px;border-radius:12px;font-size:64px;box-shadow:0 8px 28px #0006}
+#idlg h2{margin-bottom:4px}#imeta{margin:0 0 14px;color:var(--soft)}
+#iabout{margin:0;text-align:left}#ifrom{margin:4px 0 0;text-align:left}#ifrom a{color:var(--link)}
+#ifacts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line);text-align:left}
+#ifacts dt{color:var(--soft)}#ifacts dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+#idlg{padding-bottom:0}#idlg .acts{position:sticky;bottom:0;margin-top:18px;padding:10px 0 max(16px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+#it:focus{outline:none}
 details{border-top:1px solid var(--line)}summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:500}summary::after{content:"+";margin-left:auto;font-size:22px}details[open] summary::after{content:"−"}
 details form{padding-bottom:16px}
 </style></head><body>
@@ -125,6 +136,11 @@ details form{padding-bottom:16px}
 <p id="err" role="alert" hidden></p>
 <div class="acts"><button type="button" id="del">Delete</button><button type="button" id="cancel">Cancel</button><button class="go" id="save">Save</button></div>
 </form></dialog>
+<dialog id="idlg" aria-labelledby="it"><div id="ipic"></div>
+<h2 id="it" tabindex="-1"></h2><p id="imeta"></p>
+<p id="iabout"></p><p id="ifrom" class="hint" hidden></p>
+<dl id="ifacts"></dl>
+<div class="acts"><button id="iclose">Close</button><button class="go" id="igo"></button></div></dialog>
 <dialog id="adlg" aria-labelledby="an"><h2 id="an"></h2>
 <p class="hint" id="ainfo"></p>
 <label class="f">Favorite game<select id="fav"></select></label>
@@ -167,12 +183,52 @@ const inYear=(g,y)=>{
   return y>=start&&y<=Math.max(start,end);
 };
 
+// Posters come from Steam, or from the game's Wikipedia article. Without either, the box shows the
+// title's first letter on the platform's color.
+const steamArt=art=>'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/'+art.split('/').map(encodeURIComponent).join('/');
+const asking=new Set();
+const covers=new Map(); // Wikipedia article to its image, or '' if it has none
+const img=src=>`<img src="${esc(src)}" alt="" loading="lazy" decoding="async" referrerpolicy="origin">`;
+function poster(g,platform=g.platforms?.[0]){
+  const src=g.art?steamArt(g.art):covers.get(g.wiki);
+  return `<span class="pic" aria-hidden="true" style="--c:${color(platform)}"${!src&&g.wiki&&!covers.has(g.wiki)?` data-wiki="${esc(g.wiki)}"`:''}>${esc([...g.title][0]?.toUpperCase())}${src?img(src):''}</span>`;
+}
+document.addEventListener('error',e=>{if(e.target.matches?.('.pic img'))e.target.remove()},true);
+async function wikipedia(titles,props,most=3){
+  const names=new Map(titles.map(t=>[t,t])),q=new URLSearchParams({action:'query',format:'json',formatversion:2,origin:'*',redirects:1,titles:titles.join('|'),...props});
+  let query;
+  for(let tries=1;!query;tries++)try{
+    const r=await fetch('https://en.wikipedia.org/w/api.php?'+q,{referrerPolicy:'origin',signal:AbortSignal.timeout?.(8000)});
+    if(!r.ok)throw Error('Wikipedia answered '+r.status);
+    ({query}=await r.json());
+  }catch(x){
+    if(tries>=most)throw x;
+    await new Promise(done=>setTimeout(done,tries*2000)); // it turns requests away briefly when busy
+  }
+  for(const {from,to} of[...query.normalized||[],...query.redirects||[]])for(const[t,n] of names)if(n===from)names.set(t,to);
+  return new Map([...names].map(([t,n])=>[t,query.pages.find(p=>p.title===n)||{}]));
+}
+/** Fills in the Wikipedia posters on screen, 50 to a request. */
+async function loadPosters(){
+  const want=[...new Set([...document.querySelectorAll('.pic[data-wiki]')].map(e=>e.dataset.wiki))].filter(t=>!covers.has(t)&&!asking.has(t));
+  for(let i=0;i<want.length;i+=50){
+    const some=want.slice(i,i+50);some.forEach(t=>asking.add(t));
+    try{for(const[t,p] of await wikipedia(some,{prop:'pageimages',piprop:'thumbnail',pithumbsize:330,pilicense:'any',pilimit:50}))covers.set(t,p.thumbnail?.source||'')}
+    catch{/* the letter stays, and the next screen tries again */}
+    some.forEach(t=>asking.delete(t));
+  }
+  for(const e of document.querySelectorAll('.pic[data-wiki]')){
+    const src=covers.get(e.dataset.wiki);if(src===undefined)continue;
+    e.removeAttribute('data-wiki');if(src)e.insertAdjacentHTML('beforeend',img(src));
+  }
+}
+
 function say(h,p){$('msg').hidden=!h;$('msg').children[0].textContent=h||'';$('msg').children[1].textContent=p||''}
 
 function row(g){
   const sub=[g.platform,me?.favorite===g.id?'Favorite':'',g.rating?`Rated ${g.rating}/5`:'',g.status!=='completed'&&g.started?'Started '+nice(g.started):''].filter(Boolean).join(', ');
   const right=g.status==='completed'?`<span class="when">${esc(nice(g.finished))}</span>`:g.status==='playing'?`<button class="go" data-done="${esc(g.id)}" aria-label="Complete ${esc(g.title)}">Complete</button>`:'';
-  return `<li style="--c:${color(g.platform)}"><i></i><button class="open" data-id="${esc(g.id)}"><b>${esc(g.title)}</b>${sub?`<span>${esc(sub)}</span>`:''}${g.review?`<span>${esc(g.review)}</span>`:''}</button>${right}</li>`;
+  return `<li>${poster(g,g.platform)}<button class="open" data-id="${esc(g.id)}"><b>${esc(g.title)}</b>${sub?`<span>${esc(sub)}</span>`:''}${g.review?`<span>${esc(g.review)}</span>`:''}</button>${right}</li>`;
 }
 
 function render(){
@@ -198,7 +254,40 @@ function render(){
   if(!mine.length)say(year===cur?'What are you playing?':`Nothing logged for ${year}`,year===cur?'Add a game you’ve played this year. When you complete one, it lands on the shelf in the month you finished it.':'Add a game and set its dates to put it in this year.');
   else if(!hit.length)say('No matches',`Nothing in ${year} matches that search.`);
   else say();
+  loadPosters();
 }
+
+// The info screen. "game" is a logged game; without one, this is a search result.
+let shown=0,igo=null;
+const upper=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const facts=list=>{$('ifacts').innerHTML=list.filter(([,v])=>v).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');$('ifacts').hidden=!$('ifacts').innerHTML};
+function about(text,label,link){
+  $('iabout').textContent=text;$('ifrom').hidden=!label;
+  if(label)$('ifrom').innerHTML=`From <a href="${esc(link)}" target="_blank" rel="noopener">${label}</a>`;
+}
+async function openInfo(g,game){
+  const n=++shown,rated=game?.rating?`${game.rating} out of 5`:'';
+  const mine=game?[['Status',game.status==='completed'?'Completed '+nice(game.finished):STATUS[game.status]],['Played on',game.platform],['Started',game.started&&nice(game.started)],['Your rating',rated],['Your review',game.review]]:[];
+  $('ipic').innerHTML=poster(g,game?.platform);loadPosters();
+  $('it').textContent=g.title;$('imeta').textContent=[g.year,(g.platforms||[]).join(', ')].filter(Boolean).join(' · ');
+  $('igo').textContent=game?'Edit':'Choose this game';igo=()=>{$('idlg').close();game?openForm(game):chooseTitle(g)};
+  facts(mine);about(g.info===''?'There’s no description for this game yet.':'Loading…');
+  if(!$('idlg').open)$('idlg').showModal();
+  $('idlg').scrollTop=0;$('it').focus({preventScroll:true});
+  const id=game?game.info:g.id;if(!id)return;
+  let d;try{d=await api('GET','/api/info?id='+id)}catch(x){if(n===shown)about(x.message);return}
+  if(n!==shown)return;
+  $('imeta').textContent=[d.year,d.platforms.join(', ')].filter(Boolean).join(' · ');
+  facts([...mine,['Developer',d.by?.join(', ')],['Publisher',d.from?.join(', ')],['Genre',upper(d.genres?.join(', ')||'')]]);
+  let words='';
+  if(d.wiki)try{words=(await wikipedia([d.wiki],{prop:'extracts',exintro:1,explaintext:1,exsentences:3},d.about?1:3)).get(d.wiki).extract?.trim()}catch{/* Steam's description is next */}
+  if(n!==shown)return;
+  if(words)about(words,'Wikipedia','https://en.wikipedia.org/wiki/'+encodeURIComponent(d.wiki.replace(/ /g,'_')));
+  else if(d.about)about(d.about,'Steam','https://store.steampowered.com/app/'+d.steam);
+  else about('There’s no description for this game yet.');
+}
+$('igo').onclick=()=>igo();$('iclose').onclick=()=>$('idlg').close();
+$('idlg').addEventListener('close',()=>{shown++;$('ipic').innerHTML=''});
 
 function fields(){
   const s=picked('status');
@@ -208,7 +297,7 @@ function fields(){
 }
 const values=()=>({title:$('title').value.trim(),platform:$('platform').value.trim(),status:picked('status'),started:$('started').value,finished:$('finished').value,rating:+picked('rating')||0,review:$('review').value.trim()});
 function openForm(g,quick){
-  draft={id:g?.id||null,base:g||null,quick:!!quick,touched:false};
+  draft={info:g?.info||'',id:g?.id||null,base:g||null,quick:!!quick,touched:false};
   const v={title:'',platform:'',started:'',rating:0,review:'',...g,status:quick?'completed':g?.status||'playing',finished:g?.finished||today()};
   for(const k of['title','platform','started','finished','review'])$(k).value=v[k]||'';
   pick('status',v.status);pick('rating',v.rating||0);
@@ -230,11 +319,11 @@ if(view){view.addEventListener('resize',fit);view.addEventListener('scroll',fit)
 
 // Game name search. Any name can still be used as typed, because no list has every game.
 let titles=[],total=0,at=-1,asked=0,typing=0,loading=false,sought='';
-const option=(t,i)=>`<button type="button" role="option" tabindex="-1" id="t-${i}" aria-selected="false"><b>${esc(t.title)}</b><span>${esc([t.year,t.platforms.join(', ')].filter(Boolean).join(' · '))}</span></button>`;
+const option=(t,i)=>`<div role="presentation"><button type="button" role="option" tabindex="-1" id="t-${i}" aria-selected="false">${poster(t)}<span><b>${esc(t.title)}</b><span>${esc([t.year,t.platforms.join(', ')].filter(Boolean).join(' · '))}</span></span></button><button type="button" data-info="${i}" aria-label="About ${esc(t.title)}">Info</button></div>`;
 const getTitles=(q,from)=>api('GET','/api/titles?q='+encodeURIComponent(q)+'&from='+from);
 function showTitles(found){
   titles=found.games;total=found.total;mark(-1);
-  $('sugg').innerHTML=titles.map(option).join('');$('sugg').scrollTop=0;
+  $('sugg').innerHTML=titles.map(option).join('');loadPosters();$('sugg').scrollTop=0;
   $('count').textContent=total===1?'1 match':total?total.toLocaleString()+' matches':'No matches';
   $('dlg').classList.add('find');$('dlg').scrollTop=0;
   $('bar').hidden=$('sugg').hidden=false;$('title').setAttribute('aria-expanded','true');
@@ -246,7 +335,7 @@ async function moreTitles(){
     const {games:next}=await getTitles(sought,titles.length);
     if(n===asked&&draft){
       $('sugg').insertAdjacentHTML('beforeend',next.map((t,i)=>option(t,titles.length+i)).join(''));
-      titles.push(...next);if(!next.length)total=titles.length;
+      titles.push(...next);loadPosters();if(!next.length)total=titles.length;
     }
   }catch{/* scrolling again retries */}
   loading=false;
@@ -266,12 +355,12 @@ function showChips(list){
 }
 const markChips=()=>{for(const b of $('chips').children)b.setAttribute('aria-pressed',b.textContent===$('platform').value.trim())};
 function chooseTitle(t){
-  $('title').value=t.title;hideTitles();$('title').blur();
+  draft.info=t.id;$('title').value=t.title;hideTitles();$('title').blur();
   if(t.platforms.length===1&&!$('platform').value)$('platform').value=t.platforms[0];
   showChips(t.platforms);
 }
 $('title').addEventListener('input',()=>{
-  clearTimeout(typing);const n=++asked,q=$('title').value.trim();showChips([]);
+  clearTimeout(typing);const n=++asked,q=$('title').value.trim();showChips([]);draft.info='';
   if(q.length<2)return hideTitles();
   typing=setTimeout(async()=>{
     let found;try{found=await getTitles(q,0)}catch{return n===asked&&hideTitles()}
@@ -287,7 +376,7 @@ $('title').addEventListener('keydown',e=>{
 $('asis').onclick=()=>{hideTitles();$('title').blur()};
 $('sugg').addEventListener('scroll',()=>{const s=$('sugg');if(s.scrollHeight-s.scrollTop-s.clientHeight<600)moreTitles()},{passive:true});
 $('sugg').addEventListener('touchmove',()=>$('title').blur(),{passive:true}); // closes the keyboard to show more results
-$('sugg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)chooseTitle(titles[+b.id.slice(2)])});
+$('sugg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)b.dataset.info?openInfo(titles[+b.dataset.info]):chooseTitle(titles[+b.id.slice(2)])});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('platform').value=b.textContent;markChips()}});
 $('platform').addEventListener('input',markChips);
 const fail=(m,el)=>{$('err').textContent=m;$('err').hidden=false;el?.focus()};
@@ -308,7 +397,7 @@ async function submit(e){
   const id=d.id||newId();d.id=id; // same id if a failed save is retried
   $('save').disabled=true;
   try{
-    const g=await api('PUT','/api/games/'+id,{...v,added:d.base?.added||today()});
+    const g=await api('PUT','/api/games/'+id,{...v,info:d.info,added:d.base?.added||today()});
     put(g);render();
     if(draft===d){
       $('dlg').close();
@@ -348,7 +437,7 @@ $('prev').onclick=()=>{year--;render()};$('next').onclick=()=>{year++;render()};
 $('q').addEventListener('input',render);
 $('list').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  const g=games.find(x=>x.id===(b.dataset.done||b.dataset.id));if(g)openForm(g,!!b.dataset.done);
+  const g=games.find(x=>x.id===(b.dataset.done||b.dataset.id));if(g)b.dataset.done?openForm(g,true):openInfo(g,g);
 });
 
 async function api(method,path,body){
@@ -376,7 +465,7 @@ function authView(){
 }
 function signedOut(){
   me=null;games=null;clearTimeout(toastTimer);undoGame=null;$('toast').hidden=true;
-  for(const d of['dlg','adlg'])if($(d).open)$(d).close();
+  for(const d of['dlg','adlg','idlg'])if($(d).open)$(d).close();
   $('list').innerHTML=$('hist').innerHTML=$('fav').innerHTML=$('plats').innerHTML='';$('q').value='';say();
   $('stats').hidden=$('acct').hidden=$('add').hidden=$('q').hidden=true;
   $('auth').hidden=false;$('pass').value='';authView();
